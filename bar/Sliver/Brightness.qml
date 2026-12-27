@@ -15,28 +15,22 @@ Level {
     }
 
     FileView { id: max; path: brightness.sys + "max_brightness" }
-    FileView { id: now; path: brightness.sys + "brightness" }
-
-    Timer {
-        interval: 1000
-        repeat: true
-        running: !set.running
-        onTriggered: now.reload()
+    FileView {
+        id: now
+        path: brightness.sys + "brightness"
+        watchChanges: true
+        onFileChanged: reload()
     }
 
     Process {
         id: set
-        property int sent: -1
         function send() {
-            if (running || brightness.wanted == sent)
+            if (running || brightness.wanted < 0)
                 return
-            sent = brightness.wanted
-            command = ["brightnessctl", "-q", "-d", brightness.device, "set", String(sent)]
-            running = true
+            const next = brightness.wanted
+            brightness.wanted = -1
+            exec(["brightnessctl", "-q", "-d", brightness.device, "set", String(next)])
         }
-        onExited: {
-            now.reload()
-            send()
-        }
+        onExited: send()
     }
 }

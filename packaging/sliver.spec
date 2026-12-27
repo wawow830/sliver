@@ -1,6 +1,6 @@
 Name:           sliver
 Version:        0.1.0
-Release:        1%{?dist}
+Release:        3%{?dist}
 Summary:        The Touch Bar's display server
 License:        MIT
 URL:            https://github.com/wawow830/sliver
@@ -36,7 +36,7 @@ offers its own F-keys as a window titled fkeys, as the bar does.
 %autosetup
 
 %build
-cargo build --release --locked
+cargo build --release --locked --target-dir target
 pushd bar/Sliver
 %cmake -G Ninja
 %cmake_build
