@@ -6,10 +6,12 @@ import Quickshell.Services.Mpris
 
 Singleton {
     readonly property int bands: 32
+    // The browser and full-width players share one stream during crossfades.
+    property list<Item> views
     property var levels: []
 
     Process {
-        running: Mpris.players.values.some(p => p.isPlaying)
+        running: views.some(view => view?.live) && Mpris.players.values.some(p => p.isPlaying)
         command: ["bash", "-c", "exec cava -p <(printf '%s' \"$1\")", "cava", `
 [general]
 bars = ${bands}

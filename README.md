@@ -118,6 +118,14 @@ aren't in them:
 Bar { terminals: ["kitty", "foot"] }
 ```
 
+To replace the mic with your own `Battery.qml` next to `shell.qml`:
+
+```qml
+import Sliver
+
+Bar { accessory: Battery {} }
+```
+
 Or build something else from the same parts:
 
 ```qml

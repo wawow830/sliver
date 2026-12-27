@@ -105,6 +105,26 @@ impl Wl {
         })
     }
 
+    // Let every window map once before suspending it: a suspended Qt window
+    // won't submit the first buffer we need to consider it for display.
+    pub fn configure_windows(&self, shown: Option<&Window>) {
+        for window in &self.windows {
+            let Some(surface) = window.toplevel() else {
+                continue;
+            };
+            surface.with_pending_state(|s| {
+                if Some(window) == shown {
+                    s.states.unset(xdg_toplevel::State::Suspended);
+                    s.states.set(xdg_toplevel::State::Activated);
+                } else {
+                    s.states.unset(xdg_toplevel::State::Activated);
+                    s.states.set(xdg_toplevel::State::Suspended);
+                }
+            });
+            surface.send_pending_configure();
+        }
+    }
+
     fn toplevel(&self, surface: &WlSurface) -> Option<ToplevelSurface> {
         self.xdg
             .toplevel_surfaces()
@@ -148,13 +168,17 @@ impl CompositorHandler for Sliver {
             let windows = &mut self.wl.windows;
             match windows.iter().position(|w| w.toplevel() == Some(&toplevel)) {
                 Some(i) if !mapped => drop(windows.remove(i)),
-                Some(i) => windows[i].on_commit(),
+                Some(i) => {
+                    windows[i].on_commit();
+                    self.dirty |= self.shown.as_ref() == Some(&windows[i]);
+                    return;
+                }
                 None if mapped => {
                     let window = Window::new_wayland_window(toplevel);
                     window.on_commit();
                     windows.push(window);
                 }
-                None => {}
+                None => return,
             }
             self.update();
         }
@@ -169,9 +193,12 @@ impl XdgShellHandler for Sliver {
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
         surface.with_pending_state(|s| {
             s.states.set(xdg_toplevel::State::Fullscreen);
-            s.states.set(xdg_toplevel::State::Activated);
             s.size = Some((W, H).into());
         });
+    }
+
+    fn title_changed(&mut self, _: ToplevelSurface) {
+        self.update();
     }
 
     fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {

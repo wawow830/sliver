@@ -95,7 +95,6 @@ impl Sliver {
             Generic::new(display, Interest::READ, Mode::Level),
             |_, display, s| {
                 unsafe { display.get_mut().dispatch_clients(s)? };
-                s.dirty = true;
                 Ok(PostAction::Continue)
             },
         )
@@ -158,6 +157,7 @@ impl Sliver {
             (true, true) => newest(true),
             (true, false) => newest(false).or_else(|| newest(true)),
         };
+        self.wl.configure_windows(shown.as_ref());
         if shown != self.shown {
             if let Some(w) = &self.shown {
                 w.output_leave(&self.wl.output);

@@ -3,6 +3,7 @@ import QtQuick
 Canvas {
     id: cover
     property string source
+    readonly property bool live: visible && Window.active
     property bool spinning
     property real corner: width / 2
     property real speed: spinning ? 45 : 0
@@ -67,10 +68,13 @@ Canvas {
             vivid = "transparent"
     }
 
-    Behavior on speed { NumberAnimation { duration: 1200; easing.type: Easing.OutCubic } }
+    Behavior on speed {
+        enabled: cover.live
+        NumberAnimation { duration: 1200; easing.type: Easing.OutCubic }
+    }
 
     FrameAnimation {
-        running: cover.speed > 0
+        running: cover.live && cover.drawn != "" && cover.speed > 0
         onTriggered: cover.rotation = (cover.rotation + cover.speed * frameTime) % 360
     }
 }

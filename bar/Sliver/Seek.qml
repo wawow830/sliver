@@ -5,8 +5,13 @@ Item {
     property real progress
     property color color
     property color track
+    readonly property bool live: visible && Window.active
+    readonly property var levels: live ? Spectrum.levels : []
     readonly property real at: progress * width
     readonly property int count: Math.max(2, Math.floor((width + 4) / 10))
+
+    Component.onCompleted: Spectrum.views.push(seek)
+    Component.onDestruction: Spectrum.views = Spectrum.views.filter(view => view != seek)
 
     Repeater {
         model: seek.count
@@ -14,7 +19,7 @@ Item {
         Rectangle {
             required property int index
             readonly property real level: {
-                const levels = Spectrum.levels
+                const levels = seek.levels
                 const at = index / (seek.count - 1) * (levels.length - 1)
                 const i = Math.floor(at)
                 return levels.length ? levels[i] + (at - i) * ((levels[i + 1] ?? levels[i]) - levels[i]) : 0

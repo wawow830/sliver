@@ -5,6 +5,7 @@ import Quickshell.Services.Mpris
 
 FloatingWindow {
     id: bar
+    property alias accessory: accessorySlot.sourceComponent
     property list<string> terminals: ["kitty", "foot", "Alacritty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty"]
     property list<string> browsers: ["zen", "firefox", "chromium", "google-chrome"]
 
@@ -46,7 +47,7 @@ FloatingWindow {
         RowLayout {
             Layout.fillHeight: true
             spacing: Theme.gap
-            Mic { Layout.fillHeight: true }
+            Loader { id: accessorySlot; Layout.fillHeight: true; sourceComponent: Mic {} }
             Brightness { Layout.fillHeight: true }
             Volume { Layout.fillHeight: true }
         }

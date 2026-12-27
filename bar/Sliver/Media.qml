@@ -82,7 +82,8 @@ Rectangle {
     }
 
     Timer {
-        running: media.playing
+        running: seek.live && media.playing
+        triggeredOnStart: true
         interval: 1000
         repeat: true
         onTriggered: media.player.positionChanged()

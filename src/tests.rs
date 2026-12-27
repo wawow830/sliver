@@ -227,6 +227,29 @@ fn newest_window_is_shown() {
 }
 
 #[test]
+fn only_the_displayed_window_is_active() {
+    use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State;
+
+    let mut b = Bench::new();
+    let _red = App::spawn(&mut b, RED);
+    b.until("red", |b| b.shows(RED));
+    let red = b.s.shown.clone().unwrap();
+    let active = |visible| {
+        let states = red.toplevel().unwrap().current_state().states;
+        states.contains(State::Activated) == visible && states.contains(State::Suspended) != visible
+    };
+    b.until("activated", |_| active(true));
+    b.s.fn_key(true);
+    b.until("suspended behind Fn", |_| active(false));
+    b.s.fn_key(false);
+    b.until("activated after Fn", |_| active(true));
+    b.s.tick(Instant::now() + IDLE);
+    b.until("suspended while off", |_| active(false));
+    b.s.activity();
+    b.until("activated on wake", |_| active(true));
+}
+
+#[test]
 fn fn_shows_fkeys() {
     let mut b = Bench::new();
     let _red = App::spawn(&mut b, RED);
@@ -254,8 +277,12 @@ fn fkeys_type() {
 fn fn_prefers_fkeys_over_newer_windows() {
     let mut b = Bench::new();
     b.s.fn_key(true);
-    let _red = App::spawn(&mut b, RED);
     b.settle();
+    let shows = b.log().shows;
+    let _red = App::spawn(&mut b, RED);
+    b.until("a hidden window", |b| b.s.wl.windows.len() == 2);
+    b.settle();
+    assert_eq!(b.log().shows, shows, "a hidden window triggered a redraw");
     assert!(b.shows_fkeys());
     b.s.fn_key(false);
     b.until("red", |b| b.shows(RED));

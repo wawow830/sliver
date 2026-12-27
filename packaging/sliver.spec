@@ -1,6 +1,6 @@
 Name:           sliver
 Version:        0.1.0
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        The Touch Bar's display server
 License:        MIT
 URL:            https://github.com/wawow830/sliver
